@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmMind – Commercial AI Farm Intelligence Platform | Sign In</title>
+  <meta name="description" content="Access FarmMind - a precision agriculture SaaS platform built with Google Gemini AI and real-time weather analytics.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/frontend/style.css">
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="auth-wrapper">
+  <div class="auth-container animate-fade-in">
+    
+    <!-- Left Intro Panel (Visible on Desktop) -->
+    <div class="auth-intro-side">
+      <div>
+        <div class="brand" style="font-size: 1.8rem; margin-bottom: 2rem;">
+          <span class="leaf-icon">🌾</span> FarmMind
+        </div>
+        <h2 style="font-size: 2.2rem; font-weight: 800; line-height: 1.25; margin-bottom: 1.5rem; color:#fff;">
+          AI Farm Intelligence & Precision Memory System
+        </h2>
+        <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.6; margin-bottom: 2rem;">
+          Optimize your crop yields, monitor climate risks in real-time, simulate environmental what-if scenarios, and preserve historical season insights with advanced generative agronomy.
+        </p>
+        
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="background: rgba(16, 185, 129, 0.15); width: 40px; height: 40px; border-radius: 8px; display: flex; justify-content: center; align-items: center; color: var(--primary);">
+              <i class="fa fa-brain"></i>
+            </div>
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 700;">Farm Mentor AI</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Scientific recommendation logic customized to your soil & crop</p>
+            </div>
+          </div>
+          
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="background: rgba(14, 165, 233, 0.15); width: 40px; height: 40px; border-radius: 8px; display: flex; justify-content: center; align-items: center; color: var(--info);">
+              <i class="fa fa-chart-line"></i>
+            </div>
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 700;">Smart Crop Analytics</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Predict future yields, analyze budgets, and calculate ROI</p>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="background: rgba(245, 158, 11, 0.15); width: 40px; height: 40px; border-radius: 8px; display: flex; justify-content: center; align-items: center; color: var(--warning);">
+              <i class="fa fa-shield-halved"></i>
+            </div>
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 700;">Smart Weather Risk Alerts</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Identify heavy rains, pests, drought, and heatwave anomalies</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <p style="font-size: 0.8rem; color: var(--text-muted);">
+        Enterprise Ready • SQLite / PostgreSQL backend • Agentic AI RAG Core
+      </p>
+    </div>
+
+    <!-- Right Login/Register Form -->
+    <div class="auth-form-side">
+      <div style="margin-bottom: 2rem;">
+        <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 0.25rem;">Welcome to the Future</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Access your agricultural analytics control center</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" id="tab-login" onclick="showTab('login')">Sign In</button>
+        <button class="auth-tab" id="tab-register" onclick="showTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="fm-input-group">
+          <label class="fm-label" for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" class="fm-input" placeholder="farmer@farmmind.ai" required autocomplete="email">
+        </div>
+        <div class="fm-input-group">
+          <label class="fm-label" for="loginPassword">Password</label>
+          <div style="position:relative;">
+            <input type="password" id="loginPassword" class="fm-input" placeholder="••••••••" required style="padding-right: 2.5rem;">
+            <button type="button" onclick="togglePassword('loginPassword', this)" 
+              style="position:absolute; right:0.75rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer;">
+              <i class="fa fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-fm" id="loginBtn" style="margin-top: 1.5rem;">
+          <span id="loginBtnText"><i class="fa fa-leaf me-2"></i>Sign In to Control Center</span>
+          <span id="loginBtnLoader" style="display:none;"><div class="spinner-fm" style="width: 20px; height: 20px; border-width: 2px;"></div> Authenticating...</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="fm-input-group">
+          <label class="fm-label" for="regName">Farmer Name</label>
+          <input type="text" id="regName" class="fm-input" placeholder="Johnathan Doe" required autocomplete="name">
+        </div>
+        <div class="fm-input-group">
+          <label class="fm-label" for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" class="fm-input" placeholder="farmer@farmmind.ai" required autocomplete="email">
+        </div>
+        <div class="fm-input-group">
+          <label class="fm-label" for="regPassword">Password</label>
+          <div style="position:relative;">
+            <input type="password" id="regPassword" class="fm-input" placeholder="Min. 6 characters" required style="padding-right: 2.5rem;">
+            <button type="button" onclick="togglePassword('regPassword', this)" 
+              style="position:absolute; right:0.75rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer;">
+              <i class="fa fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="fm-input-group">
+          <label class="fm-label" for="regConfirm">Confirm Password</label>
+          <input type="password" id="regConfirm" class="fm-input" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn-primary-fm" id="registerBtn" style="margin-top: 1.5rem;">
+          <span id="registerBtnText"><i class="fa fa-seedling me-2"></i>Provision Account</span>
+          <span id="registerBtnLoader" style="display:none;"><div class="spinner-fm" style="width: 20px; height: 20px; border-width: 2px;"></div> Provisioning...</span>
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8000/api';
+
+  // Check login state
+  const user = JSON.parse(sessionStorage.getItem('fm_user') || 'null');
+  if (user) window.location.href = '/dashboard';
+
+  function showTab(tab) {
+    document.getElementById('loginForm').style.display = tab === 'login' ? '' : 'none';
+    document.getElementById('registerForm').style.display = tab === 'register' ? '' : 'none';
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+  }
+
+  function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    const icon = btn.querySelector('i');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'fa fa-eye-slash';
+    } else {
+      input.type = 'password';
+      icon.className = 'fa fa-eye';
+    }
+  }
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast-fm ${type}`;
+    const iconMap = { success: 'fa-check-circle', error: 'fa-exclamation-triangle', warning: 'fa-bell', info: 'fa-info-circle' };
+    toast.innerHTML = `
+      <i class="fa ${iconMap[type]}" style="font-size: 1.25rem;"></i>
+      <div style="font-size: 0.9rem; font-weight: 600;">${message}</div>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.animation = 'slideInRight 0.3s ease reverse forwards';
+      setTimeout(() => toast.remove(), 300);
+    }, 4000);
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const text = document.getElementById('loginBtnText');
+    const loader = document.getElementById('loginBtnLoader');
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    btn.disabled = true;
+    text.style.display = 'none';
+    loader.style.display = 'inline-flex';
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Authentication failed');
+
+      sessionStorage.setItem('fm_user', JSON.stringify(data.user));
+      showToast(`Access granted! Welcome, ${data.user.name}.`, 'success');
+      setTimeout(() => { window.location.href = '/dashboard'; }, 1000);
+    } catch (err) {
+      showToast(err.message, 'error');
+      btn.disabled = false;
+      text.style.display = '';
+      loader.style.display = 'none';
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirm = document.getElementById('regConfirm').value;
+
+    if (password !== confirm) {
+      showToast('Passwords mismatch, please verify.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('registerBtn');
+    const text = document.getElementById('registerBtnText');
+    const loader = document.getElementById('registerBtnLoader');
+
+    btn.disabled = true;
+    text.style.display = 'none';
+    loader.style.display = 'inline-flex';
+
+    try {
+      const res = await fetch(`${API}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Registration failed');
+
+      showToast('Account successfully provisioned! Please sign in.', 'success');
+      setTimeout(() => showTab('login'), 1200);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      text.style.display = '';
+      loader.style.display = 'none';
+    }
+  }
+</script>
+</body>
+</html>

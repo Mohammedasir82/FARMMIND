@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FarmMind – Farm Intelligence & AgTech SaaS Dashboard</title>
+  <meta name="description" content="Precision AgTech platform dashboard powered by Google Gemini AI.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/frontend/style.css">
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Chart.js CDN for beautiful interactive charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- Global loading screen -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner-fm"></div>
+  <div style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary);" id="loadingText">Synchronizing Farm Intelligence...</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Top Navigation Navbar -->
+<header class="fm-navbar">
+  <div class="brand">
+    <span class="leaf-icon">🌾</span> FarmMind <span style="font-size:0.75rem; font-weight:800; background:var(--primary-bg); color:var(--primary); padding:0.25rem 0.5rem; border-radius:4px; margin-left:0.5rem; border:1px solid var(--primary);">PRO</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 1.5rem;">
+    <!-- Active Farm Dropdown Selector in Header -->
+    <div style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg-input); padding: 0.4rem 0.85rem; border-radius: 8px; border:1px solid var(--border-color);">
+      <i class="fa fa-tractor text-muted" style="font-size: 0.85rem;"></i>
+      <select id="farmSelect" onchange="onFarmChange()" style="background:transparent; border:none; color:var(--text-primary); font-size:0.85rem; font-weight:700; outline:none; cursor:pointer;">
+        <option value="">Choose Farm...</option>
+      </select>
+    </div>
+    
+    <!-- User identity -->
+    <div style="font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+      <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-bg); color: var(--primary); display: flex; justify-content: center; align-items: center; font-weight:800; border: 1px solid var(--primary);">
+        <span id="navUserInitials">U</span>
+      </div>
+      <span id="navUserName" style="color: var(--text-primary);">Farmer</span>
+    </div>
+
+    <!-- Theme Switcher & Logout -->
+    <button onclick="toggleTheme()" class="btn-outline-fm" style="padding: 0.45rem; border-radius: 50%; width: 34px; height: 34px; display: flex; justify-content: center; align-items: center; font-size: 0.95rem;">
+      <i class="fa fa-adjust"></i>
+    </button>
+
+    <button onclick="logout()" class="btn-outline-fm" style="padding: 0.45rem 0.85rem; font-size: 0.85rem; font-weight: 700; color: var(--danger); border-color: rgba(239, 68, 68, 0.2);">
+      <i class="fa fa-sign-out-alt"></i> Logout
+    </button>
+  </div>
+</header>
+
+<div class="dashboard-layout">
+  
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" id="appSidebar">
+    <div>
+      <span class="sidebar-label">CORE HUB</span>
+      <a class="sidebar-item active" onclick="showSection('intelligence')" id="nav-intelligence">
+        <span class="icon"><i class="fa fa-th-large"></i></span> AI Farm Intelligence
+      </a>
+      <a class="sidebar-item" onclick="showSection('map')" id="nav-map">
+        <span class="icon"><i class="fa fa-map-location-dot"></i></span> Smart Farm Map
+      </a>
+      <a class="sidebar-item" onclick="showSection('climate')" id="nav-climate">
+        <span class="icon"><i class="fa fa-cloud-sun"></i></span> Climate Intelligence
+      </a>
+      <a class="sidebar-item" onclick="showSection('mentor')" id="nav-mentor">
+        <span class="icon"><i class="fa fa-brain"></i></span> AI Farm Mentor
+      </a>
+      <a class="sidebar-item" onclick="showSection('memory')" id="nav-memory">
+        <span class="icon"><i class="fa fa-history"></i></span> Farm Memory Timeline
+      </a>
+      <a class="sidebar-item" onclick="showSection('seasons')" id="nav-seasons">
+        <span class="icon"><i class="fa fa-ghost"></i></span> Ghost of Seasons Past
+      </a>
+    </div>
+
+    <div>
+      <span class="sidebar-label">SIMULATORS & PLOTS</span>
+      <a class="sidebar-item" onclick="showSection('whatif')" id="nav-whatif">
+        <span class="icon"><i class="fa fa-sliders"></i></span> What-If Simulation
+      </a>
+      <a class="sidebar-item" onclick="showSection('analytics')" id="nav-analytics">
+        <span class="icon"><i class="fa fa-chart-pie"></i></span> Smart Analytics
+      </a>
+      <a class="sidebar-item" onclick="showSection('alerts')" id="nav-alerts">
+        <span class="icon"><i class="fa fa-bell"></i></span> Active Alerts <span id="sidebarAlertCount" style="background:var(--danger); color:#fff; font-size:0.7rem; font-weight:800; padding:0.15rem 0.4rem; border-radius:10px; margin-left:auto; display:none;">0</span>
+      </a>
+      <a class="sidebar-item" onclick="showSection('profit')" id="nav-profit">
+        <span class="icon"><i class="fa fa-wallet"></i></span> Profit & Cost Analysis
+      </a>
+    </div>
+
+    <div>
+      <span class="sidebar-label">MANAGEMENT & INTEGRATION</span>
+      <a class="sidebar-item" onclick="showSection('overview')" id="nav-overview">
+        <span class="icon"><i class="fa fa-map-marked-alt"></i></span> Farm Overview
+      </a>
+      <a class="sidebar-item" onclick="showSection('chat')" id="nav-chat">
+        <span class="icon"><i class="fa fa-comments"></i></span> AI Chat Assistant
+      </a>
+      <a class="sidebar-item" onclick="showSection('settings')" id="nav-settings">
+        <span class="icon"><i class="fa fa-cog"></i></span> Platform Settings
+      </a>
+    </div>
+
+    <div style="margin-top: auto; padding: 1rem 0.5rem 0 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.72rem; color: var(--text-muted);">
+      <div style="display:flex; flex-direction:column; gap:0.4rem;">
+        <div><i class="fa fa-microchip me-1"></i> RAG AI Engine v2.5</div>
+        <div><i class="fa fa-database me-1"></i> SQLite Database (Active)</div>
+        <div><i class="fa fa-network-wired me-1"></i> Drone & IoT Ready</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-content">
+    
+    <!-- ═══════════════ SECTION 1: AI FARM INTELLIGENCE DASHBOARD ═══════════════ -->
+    <section id="section-intelligence" class="animate-fade-in">
+      <div style="margin-bottom: 2rem; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🏠 AI Farm Intelligence Dashboard</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">High-level agronomic scores and performance indicators.</p>
+        </div>
+        <button class="btn-primary-fm" onclick="generateNewRecommendation()" style="width: auto; padding:0.6rem 1.25rem;">
+          <i class="fa fa-magic me-1"></i> Refresh AI Dashboard
+        </button>
+      </div>
+
+      <!-- Core SaaS KPI Grid -->
+      <div class="stats-grid">
+        <div class="stat-card glass-card">
+          <div class="stat-icon green"><i class="fa fa-heartbeat"></i></div>
+          <div>
+            <div class="stat-value" id="intelHealthScore">--</div>
+            <div class="stat-label">Farm Health Score</div>
+          </div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon red"><i class="fa fa-triangle-exclamation"></i></div>
+          <div>
+            <div class="stat-value" id="intelWeatherRisk">--</div>
+            <div class="stat-label">Weather Risk Score</div>
+          </div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon gold"><i class="fa fa-shield-check"></i></div>
+          <div>
+            <div class="stat-value" id="intelAIConfidence">--</div>
+            <div class="stat-label">AI Confidence Score</div>
+          </div>
+        </div>
+        <div class="stat-card glass-card">
+          <div class="stat-icon purple"><i class="fa fa-seedling"></i></div>
+          <div>
+            <div class="stat-value" id="intelGrowthStage">--</div>
+            <div class="stat-label">Crop Growth Stage</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overview Cards -->
+      <div class="page-grid">
+        <!-- AI Platform Insight Summary Card -->
+        <div class="glass-card">
+          <h3 style="margin-bottom: 1.25rem; font-size: 1.2rem; display:flex; align-items:center; gap:0.5rem;">
+            <i class="fa fa-robot text-muted" style="color:var(--primary);"></i> AI Intelligence Summary
+          </h3>
+          <div style="border-left: 3px solid var(--primary); padding-left: 1.25rem; margin-bottom: 1.5rem;">
+            <p id="intelSummaryText" style="line-height: 1.6; font-size: 1.05rem; font-weight: 500;">
+              No intelligence generated yet. Select a farm and click "Refresh AI Dashboard" to compute data using current climate inputs.
+            </p>
+          </div>
+          
+          <div id="intelTopPriority" style="background: var(--bg-input); padding: 1.25rem; border-radius: var(--radius-md); border:1px solid var(--border-color); display:none;">
+            <h4 style="font-size: 0.85rem; font-weight:800; color: var(--primary); text-transform:uppercase; margin-bottom:0.5rem; letter-spacing:0.02em;">
+              <i class="fa fa-circle-exclamation me-1"></i> TOP PRIORITY ACTION
+            </h4>
+            <p id="intelPriorityAction" style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary);"></p>
+          </div>
+        </div>
+
+        <!-- Quick Info Side Box -->
+        <div class="glass-card">
+          <h3 style="margin-bottom: 1.25rem; font-size: 1.2rem;">Quick Insights</h3>
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+              <span class="text-muted" style="font-size:0.85rem; font-weight:600;">Best Farming Window</span>
+              <span id="intelBestWindow" style="font-size:0.85rem; font-weight:700;">--</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+              <span class="text-muted" style="font-size:0.85rem; font-weight:600;">Estimated Yield Prediction</span>
+              <span id="intelEstYield" style="font-size:0.85rem; font-weight:700;">--</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+              <span class="text-muted" style="font-size:0.85rem; font-weight:600;">Expected Net Profit</span>
+              <span id="intelEstProfit" style="font-size:0.85rem; font-weight:700; color: var(--primary);">--</span>
+            </div>
+          </div>
+          
+          <button onclick="showSection('mentor')" class="btn-outline-fm" style="margin-top: 1.5rem; width:100%; font-weight:700;">
+            <i class="fa fa-arrow-right me-1"></i> View Detailed Farm Advisor
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION: SMART FARM MAP ═══════════════ -->
+    <section id="section-map" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🗺 Smart Farm Map</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Interactive satellite/weather overlay mapping with real-time analytics and memory logs.</p>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+          <!-- GPS Locate Button -->
+          <button class="btn-outline-fm" onclick="locateCurrentFarmGPS()" style="padding:0.5rem 1rem; font-size:0.85rem; font-weight:700;">
+            <i class="fa fa-location-crosshairs me-1"></i> Locate My Farm
+          </button>
+          <!-- Manual coordinates select mode toggle -->
+          <button class="btn-outline-fm" id="manualLocateBtn" onclick="toggleManualSelectMode()" style="padding:0.5rem 1rem; font-size:0.85rem; font-weight:700;">
+            <i class="fa fa-map-pin me-1"></i> Select Location
+          </button>
+          <!-- Search Farm input -->
+          <div style="position:relative; display:flex; align-items:center; background:var(--bg-input); border:1px solid var(--border-color); border-radius:8px; padding:0.35rem 0.75rem; width:220px;">
+            <i class="fa fa-search text-muted" style="font-size:0.85rem; margin-right:0.5rem;"></i>
+            <input type="text" id="mapSearchInput" placeholder="Search farm..." oninput="searchFarmOnMap()" style="background:transparent; border:none; color:var(--text-primary); font-size:0.85rem; outline:none; width:100%;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Page Layout Split -->
+      <div class="map-layout-wrapper">
+        <!-- Map Canvas Box -->
+        <div class="map-canvas-container glass-card" style="padding:0; overflow:hidden; position:relative;">
+          <div id="mapContainer" style="width:100%; height:620px; z-index:1;"></div>
+          
+          <!-- Map Overlay Legend / Quick Controls -->
+          <div class="map-overlay-controls glass-card">
+            <h4 style="font-size:0.8rem; font-weight:800; margin-bottom:0.75rem; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; color:var(--text-primary);">
+              MAP LAYERS
+            </h4>
+            
+            <!-- Layer Toggles -->
+            <div style="display:flex; flex-direction:column; gap:0.5rem; font-size:0.82rem; font-weight:600; color:var(--text-secondary);">
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" id="chkSatelliteView" style="accent-color:var(--primary);"> Satellite View (Placeholder)
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" id="chkMemoryLayer" checked onchange="toggleMemoryLayerOnMap()" style="accent-color:var(--primary);"> Historical Memories
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="checkbox" id="chkRiskLayer" checked onchange="toggleRiskLayerOnMap()" style="accent-color:var(--primary);"> AI Threat Highlight
+              </label>
+            </div>
+
+            <h4 style="font-size:0.8rem; font-weight:800; margin:1rem 0 0.5rem 0; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem; color:var(--text-primary);">
+              WEATHER LAYERS
+            </h4>
+            <div style="display:flex; flex-direction:column; gap:0.5rem; font-size:0.82rem; font-weight:600; color:var(--text-secondary);">
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="radio" name="weatherLayer" value="none" checked onchange="switchWeatherOverlay('none')" style="accent-color:var(--primary);"> None
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="radio" name="weatherLayer" value="temp" onchange="switchWeatherOverlay('temp')" style="accent-color:var(--primary);"> Temperature Overlay
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="radio" name="weatherLayer" value="rain" onchange="switchWeatherOverlay('rain')" style="accent-color:var(--primary);"> Rainfall Overlay
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="radio" name="weatherLayer" value="wind" onchange="switchWeatherOverlay('wind')" style="accent-color:var(--primary);"> Wind Speed Overlay
+              </label>
+              <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input type="radio" name="weatherLayer" value="clouds" onchange="switchWeatherOverlay('clouds')" style="accent-color:var(--primary);"> Clouds Overlay
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side Farm Details Panel -->
+        <div id="mapDetailsPanel" class="map-details-drawer glass-card" style="display:none;">
+          <!-- Farm Profile Header -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:1rem;">
+            <div style="flex:1;">
+              <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                <span style="font-size:1.5rem;">🌾</span>
+                <h3 id="mdFarmName" style="font-size:1.4rem; font-weight:800; color:var(--text-primary); margin:0;">Farm Name</h3>
+              </div>
+              
+              <!-- Farm Profile Matrix Grid -->
+              <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0.5rem 1rem; margin-top:0.75rem; font-size:0.78rem; color:var(--text-secondary);">
+                <div><i class="fa fa-user me-1 text-muted"></i> Farmer: <strong id="mdFarmerName" style="color:var(--text-primary);">--</strong></div>
+                <div><i class="fa fa-seedling me-1 text-muted"></i> Crop: <strong id="mdFarmCropVal" style="color:var(--text-primary);">--</strong></div>
+                <div><i class="fa fa-ruler-combined me-1 text-muted"></i> Area: <strong id="mdFarmSizeVal" style="color:var(--text-primary);">--</strong></div>
+                <div><i class="fa fa-calendar-alt me-1 text-muted"></i> Season: <strong id="mdSeasonVal" style="color:var(--text-primary);">--</strong></div>
+                <div><i class="fa fa-mountain me-1 text-muted"></i> Soil Type: <strong id="mdSoilType" style="color:var(--text-primary);">--</strong></div>
+                <div><i class="fa fa-clock me-1 text-muted"></i> Updated: <strong id="mdLastUpdatedText" style="color:var(--text-primary);">--</strong></div>
+              </div>
+
+              <!-- Location Matrix -->
+              <div style="margin-top:0.75rem; padding-top:0.5rem; border-top:1px dashed var(--border-color); font-size:0.76rem; color:var(--text-muted); display:flex; flex-direction:column; gap:0.25rem;">
+                <div style="display:flex; align-items:center; gap:0.25rem;"><i class="fa fa-map-pin text-muted"></i> <span id="mdAddress" style="color:var(--text-secondary); font-weight:600;">--</span></div>
+                <div style="display:flex; gap:1rem;">
+                  <span>Lat: <strong id="mdLatVal" style="color:var(--text-secondary);">--</strong></span>
+                  <span>Lon: <strong id="mdLonVal" style="color:var(--text-secondary);">--</strong></span>
+                </div>
+              </div>
+            </div>
+            <button onclick="closeMapDetailsDrawer()" class="fm-modal-close" style="position:static; padding:0.25rem 0.5rem; font-size:1.1rem; line-height:1; margin-left:1rem; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center;">✕</button>
+          </div>
+
+          <!-- Drawer Tabs Buttons -->
+          <div class="drawer-tabs">
+            <button class="drawer-tab active" onclick="switchDrawerTab('advisor')" id="dtab-advisor">Overview</button>
+            <button class="drawer-tab" onclick="switchDrawerTab('alerts')" id="dtab-alerts">Alerts</button>
+            <button class="drawer-tab" onclick="switchDrawerTab('photos')" id="dtab-photos">Diagnostics</button>
+            <button class="drawer-tab" onclick="switchDrawerTab('seasons')" id="dtab-seasons">Past Comparisons</button>
+            <button class="drawer-tab" onclick="switchDrawerTab('memories')" id="dtab-memories">Memories</button>
+            <button class="drawer-tab" onclick="switchDrawerTab('analytics')" id="dtab-analytics">Analytics</button>
+          </div>
+
+          <!-- Tab Content Sections -->
+          <div class="drawer-tab-content-container">
+            <!-- TAB 1: AI Advisor & Weather -->
+            <div id="dsec-advisor" class="drawer-tab-section active">
+              
+              <!-- Live Weather Widget Card -->
+              <div class="saas-card" style="margin-bottom: 1.25rem;">
+                <div class="saas-card-title"><i class="fa fa-cloud-sun text-info"></i> Live Weather Conditions</div>
+                <div class="weather-header-fm">
+                  <div class="weather-temp-large">
+                    <span id="mdTemp">--</span>
+                    <img id="mdWeatherIcon" src="" alt="Weather" style="width: 50px; height: 50px; display: none;" />
+                  </div>
+                  <div style="text-align: right;">
+                    <div id="mdWeatherConditionText" style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary); text-transform: capitalize;">--</div>
+                    <div style="font-size: 0.72rem; color: var(--text-muted);">Real-time Synced</div>
+                  </div>
+                </div>
+                <div class="weather-details-grid">
+                  <div class="weather-detail-item"><i class="fa fa-tint text-info"></i> Humidity: <strong id="mdHumidity" style="color: var(--text-primary);">--</strong></div>
+                  <div class="weather-detail-item"><i class="fa fa-cloud-rain text-primary"></i> Rainfall: <strong id="mdRain" style="color: var(--text-primary);">--</strong></div>
+                  <div class="weather-detail-item"><i class="fa fa-wind text-warning"></i> Wind: <strong id="mdWind" style="color: var(--text-primary);">--</strong></div>
+                  <div class="weather-detail-item"><i class="fa fa-clock text-muted"></i> Checked: <strong id="mdLastUpdated" style="color: var(--text-primary);">--</strong></div>
+                </div>
+              </div>
+
+              <!-- AI Risk Analysis Card -->
+              <div class="saas-card" style="margin-bottom: 1.25rem;">
+                <div class="saas-card-title"><i class="fa fa-shield-halved text-warning"></i> AI Risk & Crop Health Diagnostics</div>
+                
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                  <span style="font-size:0.82rem; font-weight:700; color:var(--text-secondary);">Weather Risk Level:</span>
+                  <span id="mdRiskLevelBadge" class="badge-pill-fm low">🟢 Low</span>
+                </div>
+
+                <!-- Crop Health Score -->
+                <div style="margin-bottom:0.75rem;">
+                  <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:0.25rem;">
+                    <span>Crop Health Score</span>
+                    <span id="mdHealthScoreVal" style="color:var(--primary);">--</span>
+                  </div>
+                  <div class="progressbar-fm-wrapper">
+                    <div id="mdHealthProgressBar" class="progressbar-fm-bar" style="width: 0%;"></div>
+                  </div>
+                </div>
+
+                <!-- AI Confidence Score -->
+                <div style="margin-bottom:1.25rem;">
+                  <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:0.25rem;">
+                    <span>AI Confidence Score</span>
+                    <span id="mdConfidenceScoreVal">--</span>
+                  </div>
+                  <div class="progressbar-fm-wrapper">
+                    <div id="mdConfidenceProgressBar" class="progressbar-fm-bar" style="width: 0%; background: linear-gradient(90deg, var(--purple) 0%, var(--accent) 100%);"></div>
+                  </div>
+                </div>
+
+                <!-- Parameter Level Risk Badges -->
+                <div style="border-top: 1px dashed var(--border-color); padding-top:0.75rem;">
+                  <div style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.5rem; letter-spacing:0.02em;">Vector Specific Risks</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                    <div style="display:flex; align-items:center; gap:0.35rem; background:var(--bg-card); border:1px solid var(--border-color); padding:0.25rem 0.65rem; border-radius:6px; font-size:0.78rem;">
+                      <span class="text-muted">Disease:</span>
+                      <strong id="mdDiseaseRisk" style="color:var(--text-primary);">--</strong>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.35rem; background:var(--bg-card); border:1px solid var(--border-color); padding:0.25rem 0.65rem; border-radius:6px; font-size:0.78rem;">
+                      <span class="text-muted">Flood:</span>
+                      <strong id="mdFloodRisk" style="color:var(--text-primary);">--</strong>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.35rem; background:var(--bg-card); border:1px solid var(--border-color); padding:0.25rem 0.65rem; border-radius:6px; font-size:0.78rem;">
+                      <span class="text-muted">Heatwave:</span>
+                      <strong id="mdHeatwaveRisk" style="color:var(--text-primary);">--</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Today's AI Recommendation Card -->
+              <div class="saas-card" style="margin-bottom: 1.25rem;">
+                <div class="saas-card-title" style="color:var(--primary);"><i class="fa fa-robot"></i> Today's AI Recommendation</div>
+                <p id="mdRecommendationSummary" style="font-size:0.88rem; line-height:1.55; font-weight:600; color:var(--text-primary); margin-bottom:1rem; background:var(--primary-bg); border-left:3px solid var(--primary); padding:0.75rem 1rem; border-radius:4px;">
+                  No recommendations generated yet.
+                </p>
+
+                <div style="display:flex; flex-direction:column; gap:0.75rem; font-size:0.82rem;">
+                  <div>
+                    <strong style="color:var(--info); display:block; margin-bottom:0.2rem;"><i class="fa fa-lightbulb"></i> Why this recommendation?</strong>
+                    <span id="mdRecommendationReason" style="color:var(--text-secondary); line-height:1.45;">--</span>
+                  </div>
+                  <div style="border-top:1px solid var(--border-color); padding-top:0.6rem;">
+                    <strong style="color:var(--purple); display:block; margin-bottom:0.2rem;"><i class="fa fa-arrow-trend-up"></i> Expected Outcome</strong>
+                    <span id="mdRecommendationOutcome" style="color:var(--text-secondary); line-height:1.45;">Estimated yield target achieved with optimal cost saving.</span>
+                  </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-top:1rem; padding-top:0.6rem; border-top:1px solid var(--border-color);">
+                  <span>Confidence: <strong id="mdRecConfidence" style="color:var(--text-primary);">--</strong></span>
+                  <span>Risk Level: <strong id="mdRecRiskLevel" style="color:var(--text-primary);">--</strong></span>
+                </div>
+              </div>
+
+              <!-- Farm Insights Card -->
+              <div class="saas-card" style="margin-bottom: 1.25rem;">
+                <div class="saas-card-title"><i class="fa fa-wallet text-success"></i> Farm Insights</div>
+                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0.75rem;">
+                  <div style="background:var(--bg-card); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px;">
+                    <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">EXPECTED YIELD</div>
+                    <div id="mdInsightYield" style="font-size:1.15rem; font-weight:800; color:var(--primary); margin-top:0.15rem;">--</div>
+                  </div>
+                  <div style="background:var(--bg-card); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px;">
+                    <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">EXPECTED PROFIT</div>
+                    <div id="mdInsightProfit" style="font-size:1.15rem; font-weight:800; color:var(--info); margin-top:0.15rem;">--</div>
+                  </div>
+                  <div style="background:var(--bg-card); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; grid-column:span 2; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">NEXT IRRIGATION DATE</div>
+                      <div id="mdInsightIrrigation" style="font-size:0.85rem; font-weight:800; color:var(--text-primary); margin-top:0.15rem;">--</div>
+                    </div>
+                    <i class="fa fa-faucet text-muted" style="font-size:1.2rem; opacity:0.6;"></i>
+                  </div>
+                  <div style="background:var(--bg-card); border:1px solid var(--border-color); padding:0.75rem; border-radius:6px; grid-column:span 2; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <div style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">RECOMMENDED FERTILIZER</div>
+                      <div id="mdInsightFertilizer" style="font-size:0.85rem; font-weight:800; color:var(--purple); margin-top:0.15rem;">--</div>
+                    </div>
+                    <i class="fa fa-flask text-muted" style="font-size:1.2rem; opacity:0.6;"></i>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div class="saas-card" style="margin-bottom: 0.5rem;">
+                <div class="saas-card-title"><i class="fa fa-circle-play text-info"></i> Quick Actions</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem;">
+                  <button class="quick-action-btn" onclick="quickActionGo('overview')">
+                    <i class="fa fa-tractor text-success"></i> View Complete Farm
+                  </button>
+                  <button class="quick-action-btn" onclick="quickActionGo('chat')">
+                    <i class="fa fa-comments text-info"></i> Open AI Chat
+                  </button>
+                  <button class="quick-action-btn" onclick="switchDrawerTab('photos')">
+                    <i class="fa fa-camera-retro text-warning"></i> Upload Crop Photo
+                  </button>
+                  <button class="quick-action-btn" onclick="quickActionGo('whatif')">
+                    <i class="fa fa-sliders text-primary"></i> Run What-If Sim
+                  </button>
+                  <button class="quick-action-btn" onclick="quickActionGo('memory')">
+                    <i class="fa fa-history text-purple"></i> Memory Timeline
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Alerts -->
+            <div id="dsec-alerts" class="drawer-tab-section">
+              <h4 class="drawer-section-title">Active Weather Warnings</h4>
+              <div id="mdAlertsList" style="display:flex; flex-direction:column; gap:0.75rem;">
+                <div style="text-align:center; padding:2rem 0; color:var(--text-muted); font-size:0.88rem;">
+                  <i class="fa fa-circle-check" style="font-size:1.8rem; margin-bottom:0.5rem; color:var(--primary);"></i>
+                  <p>All conditions normal. No active alerts.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: Crop Photo Diagnosis -->
+            <div id="dsec-photos" class="drawer-tab-section">
+              
+              <!-- Premium Highlight Card for Latest Crop Photo -->
+              <div id="mdLatestPhotoCard" class="saas-card" style="display:none; margin-bottom:1.5rem; padding:0; overflow:hidden;">
+                <div style="position:relative; width:100%; height:200px;">
+                  <img id="mdLatestPhotoImg" src="" style="width:100%; height:100%; object-fit:cover;"/>
+                  <span id="mdLatestPhotoScore" class="badge-pill-fm high photo-latest-badge">Health: --</span>
+                </div>
+                <div style="padding:1.25rem;">
+                  <h4 id="mdLatestPhotoCrop" style="font-size:1rem; font-weight:800; color:var(--text-primary); margin-bottom:0.5rem;">Tomato Care Diagnosis</h4>
+                  <div style="font-size:0.8rem; line-height:1.45; color:var(--text-secondary); margin-bottom:0.5rem;">
+                    <strong style="color:var(--info);"><i class="fa fa-circle-exclamation"></i> Disease Prediction:</strong>
+                    <span id="mdLatestPhotoDisease">--</span>
+                  </div>
+                  <div style="font-size:0.8rem; line-height:1.45; color:var(--text-secondary); margin-bottom:0.75rem;">
+                    <strong style="color:var(--primary);"><i class="fa fa-magic"></i> AI Recommendation:</strong>
+                    <span id="mdLatestPhotoAdvice">--</span>
+                  </div>
+                  <div style="font-size:0.72rem; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:0.5rem; text-align:right;">
+                    Upload Date: <span id="mdLatestPhotoDate">--</span>
+                  </div>
+                </div>
+              </div>
+
+              <h4 class="drawer-section-title">Upload Crop Diagnostics Image</h4>
+              
+              <!-- Upload image form -->
+              <form id="mapPhotoUploadForm" onsubmit="handleMapPhotoUpload(event)" style="margin-bottom:1.5rem; background:var(--bg-input); padding:1rem; border-radius:8px; border:1px solid var(--border-color);">
+                <div class="fm-input-group">
+                  <label class="fm-label">Choose Crop Photo</label>
+                  <input type="file" id="mapPhotoFile" accept="image/*" class="fm-input" required style="padding:0.4rem;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:1rem;">
+                  <div class="fm-input-group" style="margin-bottom:0;">
+                    <label class="fm-label">Latitude</label>
+                    <input type="number" step="0.000001" id="mapPhotoLat" class="fm-input" placeholder="e.g. 19.076" required>
+                  </div>
+                  <div class="fm-input-group" style="margin-bottom:0;">
+                    <label class="fm-label">Longitude</label>
+                    <input type="number" step="0.000001" id="mapPhotoLon" class="fm-input" placeholder="e.g. 72.877" required>
+                  </div>
+                </div>
+                <button type="button" class="btn-outline-fm" onclick="setPhotoCoordsToMapCenter()" style="padding:0.4rem; font-size:0.78rem; width:100%; margin-bottom:1rem; margin-top: 0.5rem;">
+                  <i class="fa fa-crosshairs me-1"></i> Capture Coordinates from Map Center
+                </button>
+                <button type="submit" class="btn-primary-fm" id="mapPhotoSubmitBtn" style="padding:0.5rem 1rem; font-size:0.85rem;">
+                  <span id="mapPhotoBtnText"><i class="fa fa-upload me-1"></i> Diagnose Crop Health</span>
+                  <span id="mapPhotoBtnLoader" style="display:none;"><i class="fa fa-spinner fa-spin me-1"></i> Analyzing...</span>
+                </button>
+              </form>
+ 
+              <h4 class="drawer-section-title">Image Analysis History (Camera Markers)</h4>
+              <div id="mdPhotosList" class="photos-history-list" style="display:flex; flex-direction:column; gap:1rem;">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+ 
+            <!-- TAB 4: Ghost of Seasons Past -->
+            <div id="dsec-seasons" class="drawer-tab-section">
+              <h4 class="drawer-section-title">Ghost of Seasons Past Comparison</h4>
+              <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.4;">
+                Comparing current weather parameters with corresponding matches from past cycles.
+              </p>
+              
+              <div id="mdSeasonsComparisonList" style="display:flex; flex-direction:column; gap:1rem;">
+                <!-- Dynamically populated card items -->
+              </div>
+            </div>
+
+            <!-- TAB 5: Farm Memories Timeline -->
+            <div id="dsec-memories" class="drawer-tab-section">
+              <h4 class="drawer-section-title">Recent Farm Memories</h4>
+              <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.4;">
+                Complete record of logged actions, outcomes, and Gemini AI advice from previous dates.
+              </p>
+              <div id="mdMemoriesList" class="timeline-compact">
+                <!-- Dynamically populated memory items -->
+              </div>
+            </div>
+ 
+            <!-- TAB 6: Analytics Charts -->
+            <div id="dsec-analytics" class="drawer-tab-section">
+              <h4 class="drawer-section-title">Location Analytical Trends</h4>
+              
+              <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                <div>
+                  <h5 style="font-size:0.85rem; font-weight:800; color:var(--text-secondary); margin-bottom:0.5rem;"><i class="fa fa-cloud-rain me-1"></i> Temperature & Rainfall Trends</h5>
+                  <div style="height:180px; position:relative; background:var(--bg-input); padding:0.5rem; border-radius:8px; border:1px solid var(--border-color);">
+                    <canvas id="mapWeatherChart"></canvas>
+                  </div>
+                </div>
+ 
+                <div>
+                  <h5 style="font-size:0.85rem; font-weight:800; color:var(--text-secondary); margin-bottom:0.5rem;"><i class="fa fa-heartbeat me-1"></i> Crop Health & Growth Trends</h5>
+                  <div style="height:180px; position:relative; background:var(--bg-input); padding:0.5rem; border-radius:8px; border:1px solid var(--border-color);">
+                    <canvas id="mapHealthChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+ 
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 2: CLIMATE INTELLIGENCE ═══════════════ -->
+    <section id="section-climate" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🌦 Climate Intelligence Center</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Real-time weather station metrics and 7-day visual timeline forecasts.</p>
+        </div>
+        <button class="btn-outline-fm" onclick="refreshWeatherData()">
+          <i class="fa fa-sync me-1"></i> Pull Latest Climate Data
+        </button>
+      </div>
+
+      <div class="page-grid">
+        <!-- Current Weather Station Card -->
+        <div class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+            <div>
+              <h3 id="weatherCity" style="font-size:1.6rem; font-weight:800;">Location</h3>
+              <p id="weatherDesc" style="color:var(--text-muted); font-size:0.95rem; text-transform:capitalize;">Weather Condition</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+              <span id="weatherTemp" style="font-size: 3rem; font-weight: 800; letter-spacing: -0.05em;">--</span>
+              <span style="font-size:1.5rem; font-weight:700; color:var(--text-muted); align-self:flex-start; margin-top:0.5rem;">°C</span>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:1.25rem; margin-top:2rem; background: var(--bg-input); padding: 1.5rem; border-radius: var(--radius-md); border:1px solid var(--border-color);">
+            <div>
+              <div class="text-muted" style="font-size:0.75rem; font-weight:700; margin-bottom:0.25rem;"><i class="fa fa-tint me-1 text-muted"></i> HUMIDITY</div>
+              <div id="weatherHumidity" style="font-size:1.2rem; font-weight:800;">--</div>
+            </div>
+            <div>
+              <div class="text-muted" style="font-size:0.75rem; font-weight:700; margin-bottom:0.25rem;"><i class="fa fa-wind me-1 text-muted"></i> WIND SPEED</div>
+              <div id="weatherWind" style="font-size:1.2rem; font-weight:800;">--</div>
+            </div>
+            <div>
+              <div class="text-muted" style="font-size:0.75rem; font-weight:700; margin-bottom:0.25rem;"><i class="fa fa-umbrella me-1 text-muted"></i> UV INDEX</div>
+              <div id="weatherUV" style="font-size:1.2rem; font-weight:800;">--</div>
+            </div>
+            <div>
+              <div class="text-muted" style="font-size:0.75rem; font-weight:700; margin-bottom:0.25rem;"><i class="fa fa-cloud-showers-heavy me-1 text-muted"></i> RAINFALL (1H)</div>
+              <div id="weatherRainfall" style="font-size:1.2rem; font-weight:800;">--</div>
+            </div>
+            <div>
+              <div class="text-muted" style="font-size:0.75rem; font-weight:700; margin-bottom:0.25rem;"><i class="fa fa-tachometer-alt me-1 text-muted"></i> AIR PRESSURE</div>
+              <div id="weatherPressure" style="font-size:1.2rem; font-weight:800;">--</div>
+            </div>
+            <div>
+              <div class="text-muted" style="font-size:0.75rem; font-weight:700; margin-bottom:0.25rem;"><i class="fa fa-cloud me-1 text-muted"></i> CLOUD COVER</div>
+              <div id="weatherClouds" style="font-size:1.2rem; font-weight:800;">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weather Risk Analysis sidebox -->
+        <div class="glass-card">
+          <h3 style="margin-bottom: 1.25rem; font-size:1.2rem;"><i class="fa fa-shield-halved me-1 text-muted"></i> Climate Risk Assessment</h3>
+          <div id="weatherRiskAnalysisBox" style="display:flex; flex-direction:column; gap:1rem;">
+            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">No active climate warning. Generated predictions are safe for next 48 hours.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-Day Forecast Timeline -->
+      <div class="glass-card" style="margin-top: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; font-size: 1.2rem;">🌦 7-Day Weather Forecast Timeline</h3>
+        <div class="weather-timeline" id="forecastTimelineContainer">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 3: AI FARM MENTOR ═══════════════ -->
+    <section id="section-mentor" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🧠 AI Farm Mentor</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Agronomic recommendations powered by FarmMind Reasoning logic.</p>
+      </div>
+
+      <div class="page-grid">
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          
+          <!-- Recommendation Summary -->
+          <div class="glass-card">
+            <h3 style="margin-bottom: 1rem; font-size:1.25rem;"><i class="fa fa-lightbulb text-muted" style="color:var(--warning);"></i> Daily AI Recommendations</h3>
+            <div id="mentorSummaryText" style="font-size: 1.05rem; line-height:1.6; font-weight:500; margin-bottom:1.5rem; border-left: 3px solid var(--primary); padding-left:1rem;">
+              Click "Generate New" in overview or topbar to run agronomic recommendation algorithm.
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+              <div style="background:var(--bg-input); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+                <h4 style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.5rem;"><i class="fa fa-faucet text-muted" style="color:var(--info);"></i> Irrigation Advice</h4>
+                <div id="mentorIrrigation" style="font-size:0.9rem; line-height:1.5; font-weight:600;">--</div>
+              </div>
+              <div style="background:var(--bg-input); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+                <h4 style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.5rem;"><i class="fa fa-flask text-muted" style="color:var(--purple);"></i> Fertilizer & Nutrients</h4>
+                <div id="mentorFertilizer" style="font-size:0.9rem; line-height:1.5; font-weight:600;">--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scientific Rationale -->
+          <div class="glass-card">
+            <h3 style="margin-bottom: 1rem; font-size:1.25rem;"><i class="fa fa-quote-left text-muted"></i> Why this recommendation? (Explainable AI)</h3>
+            <p id="mentorExplanation" style="font-size: 0.95rem; line-height:1.6; color: var(--text-secondary);">
+              The explainable AI block helps agronomists understand how current wind vectors, humidity matrices, solar radiation and crop transpiration index relate to recommendations.
+            </p>
+          </div>
+
+          <!-- Action Plan Timeline -->
+          <div class="glass-card">
+            <h3 style="margin-bottom: 1.5rem; font-size:1.25rem;"><i class="fa fa-list-check text-muted"></i> Daily Action Plan</h3>
+            <div id="mentorActionPlanContainer" style="display:flex; flex-direction:column; gap:1rem;">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Tips & Alerts -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+          <div class="glass-card">
+            <h3 style="margin-bottom: 1rem; font-size:1.15rem;"><i class="fa fa-leaf me-1"></i> Crop Care Suggestions</h3>
+            <ul id="mentorCropCareList" style="padding-left:1.25rem; font-size:0.9rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:0.75rem;">
+              <li>No care tips active</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 4: FARM MEMORY TIMELINE ═══════════════ -->
+    <section id="section-memory" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">📖 Farm Memory Timeline</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Trace every historical AI recommendation, logged action, and outcome.</p>
+        </div>
+      </div>
+
+      <!-- Filters Row -->
+      <div class="glass-card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:1rem; align-items:center;">
+          <div class="fm-input-group" style="margin-bottom:0;">
+            <input type="text" id="memorySearchInput" class="fm-input" placeholder="Search memories..." oninput="onMemoryFilterChange()">
+          </div>
+          <div class="fm-input-group" style="margin-bottom:0;">
+            <select id="memoryCropSelect" class="fm-select" onchange="onMemoryFilterChange()">
+              <option value="">All Crops</option>
+            </select>
+          </div>
+          <div class="fm-input-group" style="margin-bottom:0;">
+            <select id="memorySeasonSelect" class="fm-select" onchange="onMemoryFilterChange()">
+              <option value="">All Seasons</option>
+              <option value="Kharif">Kharif</option>
+              <option value="Rabi">Rabi</option>
+              <option value="Zaid">Zaid</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-grid">
+        <!-- Main Timeline -->
+        <div class="glass-card">
+          <div class="timeline-container" id="timelineListContainer">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Timeline Stats -->
+        <div class="glass-card" style="height: fit-content;">
+          <h3 style="margin-bottom: 1.25rem; font-size: 1.2rem;">Timeline Analytics</h3>
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <div style="display:flex; justify-content:space-between;">
+              <span class="text-muted" style="font-size:0.85rem;">Total Logs Saved</span>
+              <span id="memStatsTotal" style="font-weight:700;">0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span class="text-muted" style="font-size:0.85rem;">Avg Seasonal Temp</span>
+              <span id="memStatsAvgTemp" style="font-weight:700;">--</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span class="text-muted" style="font-size:0.85rem;">Avg Seasonal Hum</span>
+              <span id="memStatsAvgHum" style="font-weight:700;">--</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span class="text-muted" style="font-size:0.85rem;">First Log Registered</span>
+              <span id="memStatsFirst" style="font-weight:700; font-size:0.8rem;">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 5: GHOST OF SEASONS PAST ═══════════════ -->
+    <section id="section-seasons" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">👻 Ghost of Seasons Past</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Analyze similar weather condition years to adapt previous success and avoid past failures.</p>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Match Matrix: Historical Season Comparisons</h3>
+        
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.92rem;" id="seasonsPastTable">
+            <thead>
+              <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); font-weight: 700;">
+                <th style="padding: 1rem;">SEASON</th>
+                <th style="padding: 1rem;">CROP</th>
+                <th style="padding: 1rem;">CLIMATE INDEX (TEMP/HUM)</th>
+                <th style="padding: 1rem;">ACTIONS TAKEN</th>
+                <th style="padding: 1rem;">YIELD OUTCOME</th>
+                <th style="padding: 1rem;">LESSONS LEARNED</th>
+                <th style="padding: 1rem; text-align:right;">SIMILARITY</th>
+              </tr>
+            </thead>
+            <tbody id="seasonsPastTableBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 6: AI WHAT-IF SIMULATION ═══════════════ -->
+    <section id="section-whatif" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🔮 AI What-If Simulation Engine</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Run predictive agricultural scenario modeling via Gemini Generative AI.</p>
+      </div>
+
+      <div class="page-grid">
+        <!-- Configuration Card -->
+        <div class="glass-card">
+          <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Configure Scenario Parameters</h3>
+          <form onsubmit="runWhatIfSimulation(event)">
+            
+            <div class="fm-input-group">
+              <label class="fm-label">Simulation Type</label>
+              <select id="whatifScenarioType" class="fm-select" onchange="adjustWhatifSliderLabel()">
+                <option value="rainfall_change">Decrease/Increase Rainfall (%)</option>
+                <option value="temp_change">Temperature Shift (°C)</option>
+                <option value="irrigation_delay">Delay Irrigation (Days)</option>
+                <option value="fertilizer_change">Modify Fertilizer Quantity (%)</option>
+              </select>
+            </div>
+
+            <div class="fm-input-group">
+              <label class="fm-label" id="whatifSliderLabel">Parameter Modifier: -20%</label>
+              <input type="range" id="whatifSlider" min="-50" max="50" value="-20" class="fm-input" style="padding:0; accent-color:var(--primary);" oninput="adjustWhatifSliderLabel()">
+              <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">
+                <span id="whatifSliderMin">-50%</span>
+                <span>Normal</span>
+                <span id="whatifSliderMax">+50%</span>
+              </div>
+            </div>
+
+            <div class="fm-input-group">
+              <label class="fm-label">Scenario Notes / Context (Optional)</label>
+              <textarea id="whatifNotes" class="fm-input" rows="3" placeholder="e.g. Drought conditions expected during grain filling stage..."></textarea>
+            </div>
+
+            <button type="submit" class="btn-primary-fm" id="whatifSimBtn" style="margin-top: 1rem;">
+              <span id="whatifSimBtnText"><i class="fa fa-microchip me-1"></i> Compute AI Prediction</span>
+              <span id="whatifSimBtnLoader" style="display:none;"><div class="spinner-fm" style="width:18px; height:18px; border-width:2px; display:inline-block;"></div> Simulating...</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Simulation Results Dashboard -->
+        <div class="glass-card" style="display:flex; flex-direction:column; gap:1.25rem;">
+          <h3 style="font-size: 1.25rem;">Predictive Output</h3>
+          <div id="whatifEmptyState">
+            <div style="text-align:center; padding:3rem 0; color:var(--text-muted);">
+              <i class="fa fa-network-wired" style="font-size: 3rem; margin-bottom:1rem; opacity:0.4;"></i>
+              <p style="font-weight:600;">Configure parameter modifiers and run the simulator to forecast yields.</p>
+            </div>
+          </div>
+
+          <div id="whatifResultBox" style="display:none; flex-direction:column; gap:1.25rem;" class="animate-fade-in">
+            <!-- Simulated Yield Metric -->
+            <div style="background:var(--bg-input); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="text-muted" style="font-size:0.75rem; font-weight:700;">PREDICTED CROP YIELD</span>
+                <div id="whatifYieldValue" style="font-size:1.35rem; font-weight:800; margin-top:0.25rem;">--</div>
+              </div>
+              <div id="whatifYieldBadge" class="alert-badge text-center" style="font-size:0.8rem; font-weight:700;">--</div>
+            </div>
+
+            <!-- Simulated Profit Metric -->
+            <div style="background:var(--bg-input); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="text-muted" style="font-size:0.75rem; font-weight:700;">ESTIMATED NET PROFIT IMPACT</span>
+                <div id="whatifProfitValue" style="font-size:1.35rem; font-weight:800; margin-top:0.25rem;">--</div>
+              </div>
+              <div id="whatifProfitBadge" class="alert-badge text-center" style="font-size:0.8rem; font-weight:700;">--</div>
+            </div>
+
+            <div>
+              <span class="text-muted" style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.5rem;">CRITICAL THREAT VECTOR RISK</span>
+              <div id="whatifRiskBadge" class="alert-badge text-center" style="font-size:0.85rem; font-weight:800; width:100%; padding:0.5rem;">--</div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-color); padding-top:1rem;">
+              <h4 style="font-size:0.9rem; font-weight:700; margin-bottom:0.5rem;">Mitigation Strategy</h4>
+              <ul id="whatifMitigationList" style="padding-left:1.25rem; font-size:0.88rem; display:flex; flex-direction:column; gap:0.4rem; color:var(--text-secondary);">
+                <!-- Dynamically populated -->
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 7: SMART ANALYTICS ═══════════════ -->
+    <section id="section-analytics" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">📊 Smart Analytics Dashboard</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">AgTech platform data visualizations, sensor analytics trends, and ROI models.</p>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+        <!-- Crop Growth Curve Chart -->
+        <div class="glass-card">
+          <h3 style="font-size:1.15rem; margin-bottom:1rem;"><i class="fa fa-chart-line text-muted"></i> Simulated Crop Growth Index (%)</h3>
+          <div style="height: 250px; position: relative;">
+            <canvas id="analyticsGrowthChart"></canvas>
+          </div>
+        </div>
+        
+        <!-- Climate Variables Trends Chart -->
+        <div class="glass-card">
+          <h3 style="font-size:1.15rem; margin-bottom:1rem;"><i class="fa fa-chart-bar text-muted"></i> Weather Parameters History (30 Days)</h3>
+          <div style="height: 250px; position: relative;">
+            <canvas id="analyticsWeatherChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 2fr 1fr; gap:1.5rem;">
+        <!-- Irrigation/Rainfall Water Consumption Chart -->
+        <div class="glass-card">
+          <h3 style="font-size:1.15rem; margin-bottom:1rem;"><i class="fa fa-droplet text-muted"></i> Daily Water Consumption Balance (Liters)</h3>
+          <div style="height: 220px; position: relative;">
+            <canvas id="analyticsWaterChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <h3 style="font-size:1.15rem; margin-bottom:1.25rem;"><i class="fa fa-bullseye text-muted"></i> Diagnostic Metrics</h3>
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+              <span class="text-muted" style="font-size:0.85rem;">AI Recommendation Accuracy</span>
+              <span style="font-weight:700; color:var(--primary); font-size:1.15rem;">92.5%</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+              <span class="text-muted" style="font-size:0.85rem;">Yield Coefficient Variance</span>
+              <span style="font-weight:700; font-size:1rem;">±3.8%</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;">
+              <span class="text-muted" style="font-size:0.85rem;">Average Sensor Sync Ping</span>
+              <span style="font-weight:700; font-size:1rem;">12 ms</span>
+            </div>
+          </div>
+          
+          <button class="btn-outline-fm" onclick="showSection('seasons')" style="width:100%; margin-top:1.5rem; font-weight:700;">
+            <i class="fa fa-ghost me-1"></i> Match Seasons Past
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 8: SMART ALERTS ═══════════════ -->
+    <section id="section-alerts" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🚨 Active Smart Alert Console</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Real-time threats, heavy rain warning alerts, frost, drought, and plant pest risk indicators.</p>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:1.2rem; margin-bottom:1.5rem;"><i class="fa fa-warning me-1"></i> Active Anomalies</h3>
+        <div id="alertsConsoleListContainer" style="display:flex; flex-direction:column; gap:1rem;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 9: PROFIT & COST ANALYSIS ═══════════════ -->
+    <section id="section-profit" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">💰 Profit & Cost ROI Calculator</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Plan budget allocations, resource cost schedules, and compute return on investments.</p>
+      </div>
+
+      <div class="page-grid">
+        <!-- ROI Inputs -->
+        <div class="glass-card">
+          <h3 style="font-size:1.25rem; margin-bottom:1.5rem;">Resource Expenses Schedule</h3>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.25rem;">
+            <div class="fm-input-group">
+              <label class="fm-label">Fertilizer Cost Modifier (INR/Acre)</label>
+              <input type="number" id="roiFertilizerCost" class="fm-input" value="4500" oninput="calculateROI()">
+            </div>
+            <div class="fm-input-group">
+              <label class="fm-label">Irrigation Utility Cost (INR/Acre)</label>
+              <input type="number" id="roiIrrigationCost" class="fm-input" value="3500" oninput="calculateROI()">
+            </div>
+            <div class="fm-input-group">
+              <label class="fm-label">Labor & Auxiliary Cost (INR/Acre)</label>
+              <input type="number" id="roiOtherCost" class="fm-input" value="2000" oninput="calculateROI()">
+            </div>
+            <div class="fm-input-group">
+              <label class="fm-label">Expected Crop Sale Rate (INR/Ton)</label>
+              <input type="number" id="roiMarketPrice" class="fm-input" value="22000" oninput="calculateROI()">
+            </div>
+          </div>
+        </div>
+
+        <!-- ROI Visual Dashboard -->
+        <div class="glass-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <h3 style="font-size: 1.25rem; margin-bottom: 1rem;">Calculated Return</h3>
+          
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-muted" style="font-size:0.85rem; font-weight:700;">TOTAL COST EXPENDITURE</span>
+              <span id="roiTotalCostLabel" style="font-size:1.2rem; font-weight:800;">INR 0</span>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-muted" style="font-size:0.85rem; font-weight:700;">PROJECTED PROFIT MARGIN</span>
+              <span id="roiProjectedProfitLabel" style="font-size:1.25rem; font-weight:800; color:var(--primary);">INR 0</span>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:0.25rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+              <span class="text-muted" style="font-size:0.75rem; font-weight:700;">RETURN ON INVESTMENT (ROI)</span>
+              <div style="display:flex; align-items:center; gap:1rem; margin-top:0.25rem;">
+                <div style="flex:1; background:var(--bg-input); height:12px; border-radius:6px; overflow:hidden;">
+                  <div id="roiProgressBar" style="background:var(--primary); height:100%; width:0%;"></div>
+                </div>
+                <span id="roiPercentLabel" style="font-size:1.2rem; font-weight:800; color:var(--primary);">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem; font-size:0.75rem; color:var(--text-muted); background:var(--bg-input); padding:0.75rem; border-radius:6px;">
+            <i class="fa fa-info-circle me-1"></i> Cost schedule parameters dynamically scale with the Farm Size configured in platform settings.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 10: FARM OVERVIEW ═══════════════ -->
+    <section id="section-overview" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🗺 Farm Overview</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Static profile metadata, active coordinate registries, and zone definitions.</p>
+        </div>
+        <button class="btn-primary-fm" onclick="openAddFarmModal()" style="width:auto;">
+          <i class="fa fa-plus me-1"></i> Add New Farm Property
+        </button>
+      </div>
+
+      <div class="page-grid">
+        <!-- active farm metadata card -->
+        <div class="glass-card" id="farmOverviewDetailsBox">
+          <!-- Populated dynamically by script.js -->
+        </div>
+
+        <!-- Property List Box -->
+        <div class="glass-card">
+          <h3 style="font-size:1.2rem; margin-bottom:1rem;">Your Farm Holdings</h3>
+          <div id="farmPropertiesListContainer" style="display:flex; flex-direction:column; gap:0.75rem;">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 11: AI CHAT ASSISTANT ═══════════════ -->
+    <section id="section-chat" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">🤖 AI Chat Assistant</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Converse with FarmMind AI to interrogate weather models and past farm memory logs.</p>
+        </div>
+        <button class="btn-outline-fm" onclick="clearActiveChatHistory()" style="color:var(--danger); border-color:rgba(239, 68, 68, 0.2);">
+          <i class="fa fa-trash-alt me-1"></i> Reset Conversation History
+        </button>
+      </div>
+
+      <div class="glass-card chat-window">
+        <div class="chat-messages" id="chatMessagesContainer">
+          <!-- Populated dynamically -->
+          <div class="chat-message assistant animate-fade-in">
+            Hello, Farmer! I am FarmMind Assistant. Ask me anything about your current weather conditions, daily crop recommendations, or previous season outcomes.
+          </div>
+        </div>
+        
+        <form onsubmit="sendChatMessage(event)" class="chat-input-area">
+          <input type="text" id="chatInputField" class="fm-input" placeholder="Ask about irrigation schedules, frost mitigation, historical yields..." autocomplete="off">
+          <button type="submit" class="btn-primary-fm" id="chatSendBtn" style="width:auto; padding:0.75rem 1.5rem;">
+            <i class="fa fa-paper-plane"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ═══════════════ SECTION 12: SETTINGS ═══════════════ -->
+    <section id="section-settings" style="display:none;" class="animate-fade-in">
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 0.25rem;">⚙ Platform Settings</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Change parameters, edit configurations, and adjust notification profiles.</p>
+      </div>
+
+      <div class="page-grid">
+        <!-- Settings Form -->
+        <div class="glass-card">
+          <h3 style="font-size:1.25rem; margin-bottom:1.5rem;">Active Farm Configurations</h3>
+          <form onsubmit="saveFarmSettings(event)">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+              <div class="fm-input-group">
+                <label class="fm-label">Irrigation System Layout</label>
+                <select id="setIrrigationType" class="fm-select">
+                  <option value="drip">Drip Irrigation</option>
+                  <option value="sprinkler">Sprinkler Irrigation</option>
+                  <option value="flood">Flood Furrow Irrigation</option>
+                  <option value="subirrigation">Subirrigation System</option>
+                </select>
+              </div>
+
+              <div class="fm-input-group">
+                <label class="fm-label">Soil Type Matrix</label>
+                <select id="setSoilType" class="fm-select">
+                  <option value="loamy">Loamy (High Organic Matter)</option>
+                  <option value="sandy">Sandy (Low Retention)</option>
+                  <option value="clay">Clay (High Waterlogging Risk)</option>
+                  <option value="silty">Silty Clay Loam</option>
+                </select>
+              </div>
+
+              <div class="fm-input-group">
+                <label class="fm-label">Target Yield Index (Tons/Acre)</label>
+                <input type="number" step="0.1" id="setTargetYield" class="fm-input" value="2.5">
+              </div>
+
+              <div class="fm-input-group">
+                <label class="fm-label">Total Water Budget (Liters/Season)</label>
+                <input type="number" id="setWaterBudget" class="fm-input" value="100000">
+              </div>
+            </div>
+
+            <div style="margin-top: 1.5rem;">
+              <h4 style="font-size: 0.9rem; font-weight:700; margin-bottom:0.75rem;">Push Notifications Profile</h4>
+              <div style="display:flex; flex-direction:column; gap:0.50rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.9rem; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="setNotifyAlerts" checked style="accent-color:var(--primary);"> Push Critical Weather Risk Anomalies
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.9rem; font-weight:600; cursor:pointer;">
+                  <input type="checkbox" id="setNotifyRecs" checked style="accent-color:var(--primary);"> Daily AI Agronomic Advisory Notification
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary-fm" style="margin-top: 2rem; width:auto; padding:0.75rem 2rem;">
+              <i class="fa fa-save me-1"></i> Save Platform Configurations
+            </button>
+          </form>
+        </div>
+
+        <!-- Side Stats Information -->
+        <div class="glass-card" style="height: fit-content;">
+          <h3 style="font-size: 1.2rem; margin-bottom: 1rem;">Platform Metadata</h3>
+          <div style="font-size: 0.85rem; display:flex; flex-direction:column; gap:0.75rem; color:var(--text-secondary);">
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem;">
+              <span>Tenant Node</span>
+              <span style="font-weight:700; color:var(--text-primary);">agtech-node-us-west</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem;">
+              <span>API Gateway Status</span>
+              <span style="font-weight:700; color:var(--primary);">Active (200 OK)</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:0.4rem;">
+              <span>Platform Theme</span>
+              <span id="settingsThemeLabel" style="font-weight:700;">Dark mode</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ═══════════════ ADD NEW PROPERTY MODAL ═══════════════ -->
+<div class="fm-modal-overlay" id="addFarmModal" style="display:none;">
+  <div class="fm-modal">
+    <div class="fm-modal-header">
+      <h3 style="font-size: 1.25rem;"><i class="fa fa-plus-circle me-1" style="color:var(--primary);"></i> Add Farm Holding</h3>
+      <button class="fm-modal-close" onclick="closeAddFarmModal()">✕</button>
+    </div>
+    <form onsubmit="handleNewFarmCreation(event)">
+      <div class="fm-input-group">
+        <label class="fm-label">Farm Property Name</label>
+        <input type="text" id="modalFarmName" class="fm-input" placeholder="e.g. Green Valley Plot A" required>
+      </div>
+      <div class="fm-input-group">
+        <label class="fm-label">Geo Location Registry (City, Country)</label>
+        <input type="text" id="modalLocation" class="fm-input" placeholder="e.g. Mumbai, India" required>
+      </div>
+      <div class="fm-input-group">
+        <label class="fm-label">Acreage Holdings (Size in Acres)</label>
+        <input type="number" step="0.1" id="modalSize" class="fm-input" value="1.0" required>
+      </div>
+      <div class="fm-input-group">
+        <label class="fm-label">Active Crop Culture</label>
+        <input type="text" id="modalCrop" class="fm-input" placeholder="e.g. Rice, Wheat, Corn, Potato" required list="cropSuggestions">
+        <datalist id="cropSuggestions">
+          <option value="Rice"><option value="Wheat"><option value="Corn"><option value="Tomato"><option value="Potato">
+        </datalist>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+        <div class="fm-input-group">
+          <label class="fm-label">Current Season</label>
+          <select id="modalSeason" class="fm-select">
+            <option value="Kharif">Kharif</option>
+            <option value="Rabi">Rabi</option>
+            <option value="Zaid">Zaid</option>
+          </select>
+        </div>
+        <div class="fm-input-group">
+          <label class="fm-label">Climatic Zone</label>
+          <select id="modalZone" class="fm-select">
+            <option value="Tropical">Tropical</option>
+            <option value="Temperate">Temperate</option>
+            <option value="Arid">Arid</option>
+          </select>
+        </div>
+      </div>
+      
+      <button type="submit" class="btn-primary-fm" style="margin-top:1.5rem;">
+        <i class="fa fa-save me-1"></i> Provision Property Registry
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════════════ TIMELINE LOG UPDATE NOTE MODAL ═══════════════ -->
+<div class="fm-modal-overlay" id="timelineNoteModal" style="display:none;">
+  <div class="fm-modal" style="max-width: 550px;">
+    <div class="fm-modal-header">
+      <h3 style="font-size:1.25rem;"><i class="fa fa-pencil me-1" style="color:var(--primary);"></i> Edit Farmer Timeline Entry</h3>
+      <button class="fm-modal-close" onclick="closeTimelineNoteModal()">✕</button>
+    </div>
+    
+    <div style="background:var(--bg-input); padding:1rem; border-radius:6px; margin-bottom:1.5rem; font-size:0.88rem; line-height:1.5; border:1px solid var(--border-color);" id="timelineModalSummaryPreview">
+      Recommendation Details Preview...
+    </div>
+
+    <div class="fm-input-group">
+      <label class="fm-label">Agronomic Action Taken</label>
+      <input type="text" id="modalFarmerActionInput" class="fm-input" placeholder="e.g. Applied Urea, Irrigated 20mm drip, sprayed preventive fungicide...">
+    </div>
+
+    <div class="fm-input-group">
+      <label class="fm-label">Registered Outcome / Observations</label>
+      <input type="text" id="modalFarmerOutcomeInput" class="fm-input" placeholder="e.g. Leaves returned to green after 48h, soil moistness balanced...">
+    </div>
+
+    <div class="fm-input-group">
+      <label class="fm-label">Categorical Memory Tags (Comma separated)</label>
+      <input type="text" id="modalFarmerTagsInput" class="fm-input" placeholder="e.g. Fertilizer, Blight, Drip, Kharif">
+    </div>
+
+    <button onclick="saveTimelineLogUpdate()" class="btn-primary-fm" style="margin-top:1rem;">
+      <i class="fa fa-save me-1"></i> Update Timeline Memory
+    </button>
+  </div>
+</div>
+
+<script src="/frontend/script.js"></script>
+</body>
+</html>
